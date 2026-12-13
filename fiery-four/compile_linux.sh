@@ -15,6 +15,8 @@ ccache g++ -Wall -g -c ./scene/scenes/game_scene.cpp -o ./build/game_scene.o
 ccache g++ -Wall -g -c ./scene/scenes/pause_menu_scene.cpp -o ./build/pause_menu_scene.o
 ccache g++ -Wall -g -c ./scene/scenes/game_over_scene.cpp -o ./build/game_over_scene.o
 ccache g++ -Wall -g -c ./mapgen/map_generator.cpp -o ./build/map_generator.o
+ccache g++ -Wall -g -c ./roomgen/room_generator.cpp -o ./build/room_generator.o
+ccache g++ -Wall -g -c ./roomgen/room_renderer.cpp -o ./build/room_renderer.o
 ccache g++ -Wall -g -c main.cpp -o ./build/main.o
 
 ccache g++ -Wall -static-libgcc -static-libstdc++ -g \
@@ -24,5 +26,7 @@ ccache g++ -Wall -static-libgcc -static-libstdc++ -g \
     ./build/pause_menu_scene.o \
     ./build/game_over_scene.o \
     ./build/map_generator.o \
+    ./build/room_generator.o \
+    ./build/room_renderer.o \
     ./build/main.o \
     -lX11 -o game

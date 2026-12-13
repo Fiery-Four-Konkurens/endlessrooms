@@ -4,6 +4,8 @@
 
 #ifndef KONKURENS_GAME_RANDOM_H
 #define KONKURENS_GAME_RANDOM_H
+#include "Coords.h"
+
 class Random {
 private:
 	unsigned int state;
@@ -41,6 +43,28 @@ public:
 				unsigned long long ticks = __builtin_ia32_rdtsc();
 		#endif
 				return static_cast<unsigned int>(ticks ^ (ticks >> 32));
+	}
+
+	static constexpr unsigned int generateRoomSeed(
+		const unsigned int world_seed,
+		const Coords coords) noexcept
+	{
+		unsigned int seed =
+			(static_cast<unsigned int>(
+				static_cast<unsigned short>(coords.x)) << 16)
+			|
+			static_cast<unsigned short>(coords.y);
+
+		seed ^= world_seed;
+
+		// hókusz pókusz
+		seed ^= seed >> 16;
+		seed *= 0x7feb352du;
+		seed ^= seed >> 15;
+		seed *= 0x846ca68bu;
+		seed ^= seed >> 16;
+
+		return seed;
 	}
 
 };
