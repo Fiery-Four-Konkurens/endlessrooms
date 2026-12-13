@@ -5,6 +5,8 @@
 #include "../../common/Coords.h"
 #include "../../common/Room.h"
 #include "../../mapgen/map_generator.h"
+#include "../../roomgen/room_renderer.h"
+#include "../../roomgen/room_layout.h"
 #include "../../sfw.h"
 #include "../scene_manager.h"
 
@@ -24,6 +26,9 @@ private:
 
 	unsigned int seed;
 	MapGenerator map_generator;
+
+	RoomRenderer room_renderer;
+	RoomLayout current_layout;
 
 	HashMap<Coords, Room, Coords> map;
 

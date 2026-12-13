@@ -1,6 +1,7 @@
 #include "game_scene.h"
 #include "pause_menu_scene.h"
 #include "../../common/Random.h"
+#include "../../roomgen/room_generator.h"
 
 GameScene::GameScene(SceneManager &p_scene_manager)
 	: scene_manager(p_scene_manager),
@@ -9,6 +10,8 @@ GameScene::GameScene(SceneManager &p_scene_manager)
 
 	font = Ref<Font>(memnew(Font));
 	font->load_default(32.0f);
+
+	room_renderer.load_tileset("assets/tileset/tileset.png");
 
 	Room start{};
 
@@ -62,6 +65,28 @@ void GameScene::update(float p_delta) {
 	elapsed_seconds += AppWindow::get_singleton()->get_delta();
 }
 
+void GameScene::render() {
+	Renderer *renderer = Renderer::get_singleton();
+	renderer->clear_screen(Color(0.08f, 0.08f, 0.12f));
+
+	const Vector2i win_size = renderer->get_window_size();
+	if (win_size.x <= 0 || win_size.y <= 0)
+		return;
+
+	renderer->camera_2d_reset();
+	renderer->camera_2d_projection_set_to_window();
+	renderer->set_depth_buffer_enable(false);
+	renderer->set_face_culling(Renderer::FACE_CULLING_OFF);
+
+	const Vector2 room_offset(
+		Math::floor((win_size.x - ROOM_PIXEL_WIDTH) * 0.5f),
+		Math::floor((win_size.y - ROOM_PIXEL_HEIGHT) * 0.5f)
+	);
+
+	room_renderer.render(renderer, current_layout, room_offset);
+}
+
+/*
 //TODO actual game render. Jelenlegit minimapként jó lesz felhasználni.
 void GameScene::render() {
 	Renderer *renderer = Renderer::get_singleton();
@@ -224,19 +249,22 @@ void GameScene::render() {
 				color);
 	}
 }
+*/
 
 void GameScene::enter_room(Coords coords) {
-	const Room *room = map.getptr(coords);
-
-	if (!room)
+	if (!map.has(coords))
 		return;
 
 	current_coords = coords;
 
+	Room *room = map.getptr(current_coords);
 	if (!room->visited) {
 		map_generator.generateNeighbours(map, coords);
-		map.getptr(current_coords)->visited = 1;
+		room = map.getptr(current_coords); // Újra lekérjük az insert-ek után!
+		room->visited = 1;
 	}
+
+	current_layout = RoomGenerator::generate(seed, current_coords, *room);
 }
 
 bool GameScene::move_to(Direction dir) {
