@@ -58,13 +58,12 @@ Rect2 RoomRenderer::get_tile_src_rect(TileID id, TileRotation rot) noexcept {
     return Rect2(sx, sy, static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE));
 }
 
-void RoomRenderer::render(Renderer *renderer, const RoomLayout &layout, Vector2 offset) const {
+void RoomRenderer::render(Renderer *renderer, const RoomLayout &layout, Vector2 offset, float tile_scale) const {
 	if (!tileset.is_valid()) {
 		return;
 	}
 
-	constexpr float scale = static_cast<float>(TILE_SCALE);
-	constexpr float scaled_size = static_cast<float>(TILE_SIZE * TILE_SCALE);
+	const float scaled_size = static_cast<float>(TILE_SIZE) * tile_scale;
 
 	for (int y = 0; y < ROOM_HEIGHT; ++y) {
 		for (int x = 0; x < ROOM_WIDTH; ++x) {
@@ -74,7 +73,7 @@ void RoomRenderer::render(Renderer *renderer, const RoomLayout &layout, Vector2 
 					offset.y + y * scaled_size);
 
 			Transform2D tr;
-			tr.set_rotation_and_scale(0.0f, Vector2(scale, scale));
+			tr.set_rotation_and_scale(0.0f, Vector2(tile_scale, tile_scale));
 			tr.set_origin(pos);
 
 

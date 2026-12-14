@@ -9,11 +9,17 @@ constexpr int ROOM_WIDTH = 17;
 constexpr int ROOM_HEIGHT = 9;
 
 constexpr int TILE_SIZE = 32;
-constexpr float TILE_SCALE = 3; // Pixeltriplázás, hogy nagyobb legyen a kép: Nearest neighbour
-//TODO ablakméretre igazítani a scale-t
 
-constexpr int ROOM_PIXEL_WIDTH = ROOM_WIDTH * TILE_SIZE * TILE_SCALE;
-constexpr int ROOM_PIXEL_HEIGHT = ROOM_HEIGHT * TILE_SIZE * TILE_SCALE;
+constexpr int ROOM_PIXEL_WIDTH = ROOM_WIDTH * TILE_SIZE;
+constexpr int ROOM_PIXEL_HEIGHT = ROOM_HEIGHT * TILE_SIZE;
+
+inline float calculate_room_scale(int window_width, int window_height) noexcept
+{
+    const float width_scale = static_cast<float>(window_width) / ROOM_PIXEL_WIDTH;
+    const float height_scale = static_cast<float>(window_height) / ROOM_PIXEL_HEIGHT;
+    const float fit_scale = width_scale < height_scale ? width_scale : height_scale;
+    return fit_scale < 1.0f ? 1.0f : static_cast<float>(static_cast<int>(fit_scale));
+}
 
 enum TileID : unsigned char
 {

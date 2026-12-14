@@ -43410,6 +43410,7 @@ void AppWindow::window_hints(unsigned flags) {
 
 	glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
 	glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+	glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 	// glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 	// glfwWindowHint(GLFW_DECORATED, GLFW_FALSE); // makes it non-resizable
 	//if(flags & WINDOW_MSAA2) glfwWindowHint(GLFW_SAMPLES, 2); // x2 AA

@@ -73,183 +73,122 @@ void GameScene::render() {
 	if (win_size.x <= 0 || win_size.y <= 0)
 		return;
 
+	const float tile_scale = calculate_room_scale(win_size.x, win_size.y);
+	const float room_pixel_width = ROOM_PIXEL_WIDTH * tile_scale;
+	const float room_pixel_height = ROOM_PIXEL_HEIGHT * tile_scale;
+
 	renderer->camera_2d_reset();
 	renderer->camera_2d_projection_set_to_window();
 	renderer->set_depth_buffer_enable(false);
 	renderer->set_face_culling(Renderer::FACE_CULLING_OFF);
 
 	const Vector2 room_offset(
-		Math::floor((win_size.x - ROOM_PIXEL_WIDTH) * 0.5f),
-		Math::floor((win_size.y - ROOM_PIXEL_HEIGHT) * 0.5f)
+		Math::floor((win_size.x - room_pixel_width) * 0.5f),
+		Math::floor((win_size.y - room_pixel_height) * 0.5f)
 	);
 
-	room_renderer.render(renderer, current_layout, room_offset);
-}
-
-/*
-//TODO actual game render. Jelenlegit minimapként jó lesz felhasználni.
-void GameScene::render() {
-	Renderer *renderer = Renderer::get_singleton();
-
-	const Color background(0.08f, 0.08f, 0.12f);
-	const Color connection_color(0.65f, 0.65f, 0.65f);
-	const Color visited_color(0.40f, 0.40f, 0.45f);
-	const Color unvisited_color(0.15f, 0.15f, 0.20f);
-	const Color current_color(0.15f, 0.55f, 0.30f);
-	const Color border_color(0.75f, 0.75f, 0.75f);
-	const Color text_color(1.0f, 1.0f, 1.0f);
-
-	renderer->clear_screen(background);
+	room_renderer.render(renderer, current_layout, room_offset, tile_scale);
 
 	if (map.empty())
 		return;
 
-	const Vector2i size = renderer->get_window_size();
+	const Color connection_color(0.65f, 0.65f, 0.65f);
+	const Color visited_color(0.40f, 0.40f, 0.45f);
+	const Color unvisited_color(0.15f, 0.15f, 0.20f);
+	const Color current_color(0.15f, 0.55f, 0.30f);
+	const Color start_color(0.85f, 0.65f, 0.15f);
+	const Color border_color(0.75f, 0.75f, 0.75f);
 
-	if (size.x <= 0 || size.y <= 0)
-		return;
-
-	renderer->camera_2d_reset();
-	renderer->camera_2d_projection_set_to_window();
-
-	renderer->set_depth_buffer_enable(false);
-	renderer->set_face_culling(Renderer::FACE_CULLING_OFF);
-
-	// Calculate map boundaries.
-
-	short min_x = current_coords.x;
-	short max_x = current_coords.x;
-	short min_y = current_coords.y;
-	short max_y = current_coords.y;
-
-	for (auto *e = map.front(); e; e = e->next) {
-		const Coords &pos = e->key();
-
-		if (pos.x < min_x)
-			min_x = pos.x;
-		if (pos.x > max_x)
-			max_x = pos.x;
-		if (pos.y < min_y)
-			min_y = pos.y;
-		if (pos.y > max_y)
-			max_y = pos.y;
-	}
-
-	// Fit the map into the window.
-
-	const float columns = max_x - min_x + 1.0f;
-	const float rows = max_y - min_y + 1.0f;
-
-	const float spacing_x = size.x * 0.90f / columns;
-	const float spacing_y = size.y * 0.90f / rows;
-
-	float spacing = spacing_x < spacing_y
-			? spacing_x
-			: spacing_y;
-
+	constexpr short minimap_radius = 2;
+	const float spacing = win_size.x >= 800 ? 42.0f : 36.0f;
 	const float room_size = spacing * 0.60f;
-	const float line_width = spacing * 0.025f;
-	const float border_width = room_size * 0.025f;
+	const float border_width = room_size * 0.08f;
+	const float line_width = spacing >= 40.0f ? 4.0f : 3.0f;
+	const float margin = 12.0f;
 
-	const float origin_x =
-			(size.x - (columns - 1) * spacing) / 2.0f;
+	const float grid_right = win_size.x - margin - room_size * 0.5f;
+	const float origin_x = grid_right - minimap_radius * spacing;
+	const float origin_y = margin + room_size * 0.5f + minimap_radius * spacing;
 
-	const float origin_y =
-			(size.y - (rows - 1) * spacing) / 2.0f;
+	// Draw connections first so room nodes are never painted over them.
+	for (auto *entry = map.front(); entry; entry = entry->next) {
+		const Coords &pos = entry->key();
+		const Room &room = entry->value();
 
-	// Draw connections.
+		const int dx = static_cast<int>(pos.x) - static_cast<int>(current_coords.x);
+		const int dy = static_cast<int>(pos.y) - static_cast<int>(current_coords.y);
 
-	for (auto *e = map.front(); e; e = e->next) {
-		const Coords &pos = e->key();
-		const Room &room = e->value();
+		if (dx < -minimap_radius || dx > minimap_radius ||
+				dy < -minimap_radius || dy > minimap_radius)
+			continue;
 
-		const float x =
-				origin_x + (pos.x - min_x) * spacing;
-
-		const float y =
-				origin_y + (max_y - pos.y) * spacing;
-
-		// Right connection.
+		const float cx = origin_x + dx * spacing;
+		const float cy = origin_y - dy * spacing;
 
 		const Room *right =
 				map.getptr(pos + Coords{ 1, 0 });
-
-		if (room.right && right && right->left) {
+		if (room.right && right && right->left &&
+				dx + 1 <= minimap_radius && dy >= -minimap_radius &&
+				dy <= minimap_radius) {
 			renderer->draw_rect(
 					Rect2(
-							x,
-							y - line_width / 2.0f,
-							spacing,
+							cx + room_size * 0.5f,
+							cy - line_width * 0.5f,
+							spacing - room_size,
 							line_width),
 					connection_color);
 		}
 
-		// Upper connection.
-
 		const Room *up =
 				map.getptr(pos + Coords{ 0, 1 });
-
-		if (room.up && up && up->down) {
+		if (room.up && up && up->down &&
+				dx >= -minimap_radius && dx <= minimap_radius &&
+				dy + 1 <= minimap_radius) {
 			renderer->draw_rect(
 					Rect2(
-							x - line_width / 2.0f,
-							y - spacing,
+							cx - line_width * 0.5f,
+							cy - spacing + room_size * 0.5f,
 							line_width,
-							spacing),
+							spacing - room_size),
 					connection_color);
 		}
 	}
 
-	// Set font scale relative to room size.
+	for (auto *entry = map.front(); entry; entry = entry->next) {
+		const Coords &pos = entry->key();
+		const Room &room = entry->value();
 
-	if (font.is_valid())
-		font->set_scale(room_size * 0.45f / 32.0f);
+		const int dx = static_cast<int>(pos.x) - static_cast<int>(current_coords.x);
+		const int dy = static_cast<int>(pos.y) - static_cast<int>(current_coords.y);
 
-	// Draw rooms.
+		if (dx < -minimap_radius || dx > minimap_radius ||
+				dy < -minimap_radius || dy > minimap_radius)
+			continue;
 
-	for (auto *e = map.front(); e; e = e->next) {
-		const Coords &pos = e->key();
-		const Room &room = e->value();
+		const float cx = origin_x + dx * spacing;
+		const float cy = origin_y - dy * spacing;
 
-		const float cx =
-				origin_x + (pos.x - min_x) * spacing;
-
-		const float cy =
-				origin_y + (max_y - pos.y) * spacing;
-
-		const float x = cx - room_size / 2.0f;
-		const float y = cy - room_size / 2.0f;
-
-		const Color start_color(0.85f, 0.65f, 0.15f);
-
-		Color color = room.visited
-				? visited_color
-				: unvisited_color;
-
+		Color color = room.visited ? visited_color : unvisited_color;
+		if (pos == Coords{ 0, 0 })
+			color = start_color;
 		if (pos == current_coords)
 			color = current_color;
 
-		if (pos == Coords{ 0, 0 })
-			color = start_color;
-
-		// Room border.
+		const float x = cx - room_size * 0.5f;
+		const float y = cy - room_size * 0.5f;
 
 		renderer->draw_rect(
 				Rect2(x, y, room_size, room_size),
 				border_color);
-
-		// Room interior.
-
 		renderer->draw_rect(
 				Rect2(
 						x + border_width,
 						y + border_width,
-						room_size - 2 * border_width,
-						room_size - 2 * border_width),
+						room_size - 2.0f * border_width,
+						room_size - 2.0f * border_width),
 				color);
 	}
 }
-*/
 
 void GameScene::enter_room(Coords coords) {
 	if (!map.has(coords))
