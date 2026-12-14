@@ -14,7 +14,7 @@ public:
 	~RoomRenderer() = default;
 
 	bool load_tileset(const String &path);
-	void render(Renderer *renderer, const RoomLayout &layout, Vector2 offset) const;
+	void render(Renderer *renderer, const RoomLayout &layout, Vector2 offset, float tile_scale) const;
 
 private:
 	Ref<Texture> tileset;

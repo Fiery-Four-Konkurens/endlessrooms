@@ -73,17 +73,21 @@ void GameScene::render() {
 	if (win_size.x <= 0 || win_size.y <= 0)
 		return;
 
+	const float tile_scale = calculate_room_scale(win_size.x, win_size.y);
+	const float room_pixel_width = ROOM_PIXEL_WIDTH * tile_scale;
+	const float room_pixel_height = ROOM_PIXEL_HEIGHT * tile_scale;
+
 	renderer->camera_2d_reset();
 	renderer->camera_2d_projection_set_to_window();
 	renderer->set_depth_buffer_enable(false);
 	renderer->set_face_culling(Renderer::FACE_CULLING_OFF);
 
 	const Vector2 room_offset(
-		Math::floor((win_size.x - ROOM_PIXEL_WIDTH) * 0.5f),
-		Math::floor((win_size.y - ROOM_PIXEL_HEIGHT) * 0.5f)
+		Math::floor((win_size.x - room_pixel_width) * 0.5f),
+		Math::floor((win_size.y - room_pixel_height) * 0.5f)
 	);
 
-	room_renderer.render(renderer, current_layout, room_offset);
+	room_renderer.render(renderer, current_layout, room_offset, tile_scale);
 
 	if (map.empty())
 		return;
