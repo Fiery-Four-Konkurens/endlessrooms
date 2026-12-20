@@ -9,6 +9,7 @@
 #include "../../roomgen/room_layout.h"
 #include "../../sfw.h"
 #include "../scene_manager.h"
+#include "../../entities/player/player.h"
 
 class GameScene : public Scene
 {
@@ -34,6 +35,7 @@ private:
 
 	Ref<Font> font;
 
+	Player player;
 
 	Coords current_coords{0, 0};
 

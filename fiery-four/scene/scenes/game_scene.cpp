@@ -63,6 +63,7 @@ void GameScene::input_event(const Ref<InputEvent> &p_event) {
 
 void GameScene::update(float p_delta) {
 	elapsed_seconds += AppWindow::get_singleton()->get_delta();
+	player.update(p_delta);
 }
 
 void GameScene::render() {
@@ -88,6 +89,8 @@ void GameScene::render() {
 	);
 
 	room_renderer.render(renderer, current_layout, room_offset, tile_scale);
+
+	player.render(renderer, room_offset,tile_scale);
 
 	if (map.empty())
 		return;
@@ -204,6 +207,11 @@ void GameScene::enter_room(Coords coords) {
 	}
 
 	current_layout = RoomGenerator::generate(seed, current_coords, *room);
+
+	player.set_position(Vector2(
+	ROOM_PIXEL_WIDTH / 2.0f - 50.0f,
+	ROOM_PIXEL_HEIGHT / 2.0f - 50.0f
+	));
 }
 
 bool GameScene::move_to(Direction dir) {
