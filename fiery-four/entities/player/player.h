@@ -14,13 +14,34 @@ public:
 	void render(Renderer* renderer, Vector2 room_offset, float tile_scale);
 
 private:
-	float speed = 1.0f;
-	Ref<Texture> texture;
-	Vector2 position{0.0f, 0.0f};
+	enum class AnimationState {
+		IDLE,
+		WALK,
+		ATTACK_1,
+		ATTACK_2,
+		ATTACK_3,
+		BLOCK,
+		HURT,
+		DEATH
+	};
+	AnimationState current_state = AnimationState::IDLE;
+	void change_state(AnimationState new_state);
+
+	float speed = 100.0f;
+	Ref<Texture> idle_texture;
+	Ref<Texture> walk_texture;
+	Ref<Texture> current_texture;
+	int idle_frame_count = 6;
+	int walk_frame_count = 8;
 	int current_frame = 0;
-	int frame_count = 6;
+	int current_frame_count = 0;
+	Vector2 position{0.0f, 0.0f};
 	float animation_timer = 0.0f;
 	float frame_duration = 0.15f;
+	bool is_facing_left=false;
+	bool is_walking=false;
+	void handle_movement(float delta);
 };
+
 
 #endif
