@@ -9,7 +9,9 @@
 #include "../../roomgen/room_layout.h"
 #include "../../sfw.h"
 #include "../scene_manager.h"
-#include "../../entities/player/player.h"
+#include "../../entity/Entity.h"
+#include "../../entity/player/Player.h"
+#include "../../entity/enemy/Enemy.h"
 
 class GameScene : public Scene
 {
@@ -36,6 +38,7 @@ private:
 	Ref<Font> font;
 
 	Player player;
+	Vector<Enemy*> enemies;
 
 	Coords current_coords{0, 0};
 
@@ -43,6 +46,7 @@ private:
 
 	void enter_room(Coords coords);
 	bool move_to(Direction dir);
+	void clear_enemies();
 };
 
 #endif

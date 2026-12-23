@@ -3,10 +3,23 @@
 #include "../../common/Random.h"
 #include "../../roomgen/room_generator.h"
 
-GameScene::GameScene(SceneManager &p_scene_manager)
+GameScene::GameScene(SceneManager& p_scene_manager)
 	: scene_manager(p_scene_manager),
 	  seed(Random::generateWorldSeed()),
-	  map_generator(seed) {
+	  map_generator(seed),
+		  player(EntityConfig(
+			  100,
+			  100.0f,
+			  1.0f,
+			  25,
+			  24,
+			  AnimConfig("assets/sprites/knight/Knight_Idle.png","assets/sprites/knight/Knight_Walk.png",
+				  "assets/sprites/knight/Knight_Attack01.png",
+				  0.65f,
+				  0.9f,
+				  0.35f
+			  )
+		  )){
 
 	font = Ref<Font>(memnew(Font));
 	font->load_default(32.0f);
@@ -64,6 +77,9 @@ void GameScene::input_event(const Ref<InputEvent> &p_event) {
 void GameScene::update(float p_delta) {
 	elapsed_seconds += AppWindow::get_singleton()->get_delta();
 	player.update(p_delta);
+	for (int i = 0; i < enemies.size(); i++) {
+		enemies[i]->update(p_delta);
+	}
 }
 
 void GameScene::render() {
@@ -191,6 +207,11 @@ void GameScene::render() {
 						room_size - 2.0f * border_width),
 				color);
 	}
+
+
+	for (int i = 0; i < enemies.size(); i++) {
+		enemies[i]->render(renderer, room_offset, tile_scale);
+	}
 }
 
 void GameScene::enter_room(Coords coords) {
@@ -208,10 +229,39 @@ void GameScene::enter_room(Coords coords) {
 
 	current_layout = RoomGenerator::generate(seed, current_coords, *room);
 
+	player.set_room_layout(current_layout);
+
 	player.set_position(Vector2(
 	ROOM_PIXEL_WIDTH / 2.0f - 50.0f,
 	ROOM_PIXEL_HEIGHT / 2.0f - 50.0f
 	));
+
+
+	clear_enemies();
+
+	AnimConfig enemy_anim(
+		"assets/sprites/blood_monster/Blood Monster_A_Idle.png",
+		"assets/sprites/blood_monster/Blood Monster_A_Walk.png",
+		"assets/sprites/blood_monster/Blood Monster_A_Attack01.png",
+		0.65f,
+		0.9f,
+		0.35f
+	);
+
+	EntityConfig enemy_config(
+		50, 60.0f, 1.0f, 10,24, enemy_anim
+	);
+
+	for (int i = 0; i < room->enemy_count; i++) {
+		Enemy* enemy = memnew(Enemy(enemy_config));
+		enemy->set_room_layout(current_layout);
+		enemy->set_target(player);
+		enemy->set_position(
+			player.get_position() + Vector2(30.0f * (i + 1), 30.0f)
+		);
+
+		enemies.push_back(enemy);
+	}
 }
 
 bool GameScene::move_to(Direction dir) {
@@ -251,4 +301,12 @@ bool GameScene::move_to(Direction dir) {
 	enter_room(next);
 
 	return true;
+}
+
+void GameScene::clear_enemies() {
+	for (int i = 0; i < enemies.size(); i++) {
+		memdelete(enemies[i]);
+	}
+
+	enemies.clear();
 }
