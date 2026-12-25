@@ -176,11 +176,46 @@ bool Entity::can_move_to(Vector2 new_position) const {
 
 	for (int y = top; y <= bottom; y++) {
 		for (int x = left; x <= right; x++) {
-			if (room_layout->isSolid(x, y)) {
+			if (intersects_wall(hitbox, x, y)) {
 				return false;
 			}
 		}
 	}
 
 	return true;
+}
+
+bool Entity::intersects_wall(const Rect2& hitbox, int x, int y) const {
+	if (x < 0 || x >= ROOM_WIDTH ||
+		y < 0 || y >= ROOM_HEIGHT)
+		return true;
+
+	const Tile& tile = room_layout->tiles[y][x];
+
+	if (!tile.isWall())
+		return false;
+
+	constexpr float thickness = 13.0f;
+	constexpr float size = TILE_SIZE;
+
+	float px = x * size;
+	float py = y * size;
+
+	Rect2 walls[4] = {
+		Rect2(px, py, size, thickness),                   // Felső
+		Rect2(px + size - thickness, py, thickness, size), // Jobb
+		Rect2(px, py + size - thickness, size, thickness), // Alsó
+		Rect2(px, py, thickness, size)                    // Bal
+	};
+
+	int rotation = static_cast<int>(tile.rotation);
+
+	if (hitbox.intersects(walls[rotation]))
+		return true;
+
+	if (tile.object == WALL_CORNER) {
+		return hitbox.intersects(walls[(rotation + 3) % 4]);
+	}
+
+	return false;
 }

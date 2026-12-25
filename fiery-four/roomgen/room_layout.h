@@ -60,6 +60,11 @@ struct Tile
             || object == OBSTACLE_0
             || object == OBSTACLE_1;
     }
+
+	bool isWall() const noexcept {
+    	return object == WALL_CORNER
+			|| object == WALL_SIDE;
+    }
 };
 
 struct RoomLayout
@@ -73,6 +78,14 @@ struct RoomLayout
             return true;
 
         return tiles[y][x].isSolid();
+    }
+
+	bool isWall(int x, int y) const noexcept {
+    	if (x < 0 || x >= ROOM_WIDTH ||
+			y < 0 || y >= ROOM_HEIGHT)
+    		return true;
+
+    	return tiles[y][x].isWall();
     }
 };
 

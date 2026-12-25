@@ -49,6 +49,7 @@ private:
 	bool is_walking=false;
 	bool is_attacking=false;
 	const RoomLayout* room_layout = nullptr;
+	bool intersects_wall(const Rect2& hitbox, int x, int y) const;
 
 
 protected:
