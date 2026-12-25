@@ -65,6 +65,16 @@ struct Tile
     	return object == WALL_CORNER
 			|| object == WALL_SIDE;
     }
+
+	float getObstacleRadius() const noexcept {
+    	switch (object) {
+    		case OBSTACLE_0:
+    		case OBSTACLE_1:
+    			return 6.5f;
+    		default:
+    			return 0.0f;
+    	}
+    }
 };
 
 struct RoomLayout

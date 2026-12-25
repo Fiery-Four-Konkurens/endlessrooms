@@ -27,7 +27,8 @@ private:
 	};
 	AnimationState current_state = AnimationState::IDLE;
 	void change_state(AnimationState new_state);
-	bool can_move_to(Vector2 new_position) const;
+	bool can_move_to(Vector2 new_position,
+					 Vector2* collision_normal = nullptr) const;
 
 	EntityConfig config;
 	int current_hp= config.health_points;
@@ -50,6 +51,8 @@ private:
 	bool is_attacking=false;
 	const RoomLayout* room_layout = nullptr;
 	bool intersects_wall(const Rect2& hitbox, int x, int y) const;
+	bool intersects_obstacle(const Rect2& hitbox, int x, int y,
+							 Vector2* collision_normal) const;
 
 
 protected:

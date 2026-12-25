@@ -62,10 +62,10 @@ void Entity::update(float delta) {
 }
 
 void Entity::handle_movement(float delta, Vector2 direction) {
-	is_walking=false;
-	if (is_attacking==true) {
+	is_walking = false;
+
+	if (is_attacking)
 		return;
-	}
 
 	if (direction.x != 0.0f) {
 		is_facing_left = (direction.x < 0.0f);
@@ -73,10 +73,22 @@ void Entity::handle_movement(float delta, Vector2 direction) {
 
 	is_walking = (direction.x != 0.0f || direction.y != 0.0f);
 
-	Vector2 new_position = position + direction * move_speed * delta;
+	Vector2 movement = direction * move_speed * delta;
+	Vector2 collision_normal(0.0f, 0.0f);
 
-	if (can_move_to(new_position)) {
-		position = new_position;
+	if (can_move_to(position + movement, &collision_normal)) {
+		position += movement;
+	}
+	else if (collision_normal.length_squared() > 0.0f) {
+		float dot = movement.dot(collision_normal);
+
+		if (dot < 0.0f) {
+			movement -= collision_normal * dot;
+		}
+
+		if (can_move_to(position + movement)) {
+			position += movement;
+		}
 	}
 }
 
@@ -155,7 +167,15 @@ void Entity::set_room_layout(const RoomLayout& layout) {
 	room_layout = &layout;
 }
 
-bool Entity::can_move_to(Vector2 new_position) const {
+bool Entity::can_move_to(
+	Vector2 new_position,
+	Vector2* collision_normal
+) const {
+
+	if (collision_normal != nullptr) {
+		*collision_normal = Vector2(0.0f, 0.0f);
+	}
+
 	if (room_layout == nullptr)
 		return false;
 
@@ -176,7 +196,7 @@ bool Entity::can_move_to(Vector2 new_position) const {
 
 	for (int y = top; y <= bottom; y++) {
 		for (int x = left; x <= right; x++) {
-			if (intersects_wall(hitbox, x, y)) {
+			if (intersects_wall(hitbox, x, y) || intersects_obstacle(hitbox, x, y, collision_normal)) {
 				return false;
 			}
 		}
@@ -218,4 +238,39 @@ bool Entity::intersects_wall(const Rect2& hitbox, int x, int y) const {
 	}
 
 	return false;
+}
+
+bool Entity::intersects_obstacle(const Rect2& hitbox, int x, int y,
+						 Vector2* collision_normal) const {
+	if (x < 0 || x >= ROOM_WIDTH ||
+		y < 0 || y >= ROOM_HEIGHT)
+		return false;
+
+	const Tile& tile = room_layout->tiles[y][x];
+
+	float radius = tile.getObstacleRadius();
+
+	if (radius <= 0.0f)
+		return false;
+
+	Vector2 center(
+		x * TILE_SIZE + TILE_SIZE / 2.0f,
+		y * TILE_SIZE + TILE_SIZE / 2.0f
+	);
+
+	float entity_radius = 8.0f;
+
+	Vector2 difference = hitbox.get_center() - center;
+
+	float combined_radius = radius + entity_radius;
+
+	if (difference.length_squared() >= combined_radius * combined_radius)
+		return false;
+
+	if (collision_normal != nullptr) {
+		Vector2 normal = get_hitbox().get_center() - center;
+		*collision_normal = normal.normalized();
+	}
+
+	return true;
 }
